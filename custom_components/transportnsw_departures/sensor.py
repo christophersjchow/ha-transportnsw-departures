@@ -46,7 +46,7 @@ class TransportNSWDeparturesSensor(CoordinatorEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:train"
-    _unrecorded_attributes = frozenset({"departures", "occupancy_detail"})
+    _unrecorded_attributes = frozenset({"departures", "occupancy", "occupancy_breakdowns"})
 
     def __init__(
         self,

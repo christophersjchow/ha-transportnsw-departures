@@ -17,7 +17,7 @@
   <a href="https://github.com/christophersjchow/ha-transportnsw-departures/blob/master/LICENSE"><img src="https://img.shields.io/github/license/christophersjchow/ha-transportnsw-departures" alt="License"></a>
 </p>
 
-This custom integration turns saved Transport NSW journeys into Home Assistant departure-board sensors. It works with the [Departures card](https://github.com/jesmak/departures-card), so your dashboard can show upcoming services, delays, and notices without the card making API requests.
+This custom integration turns saved Transport NSW journeys into Home Assistant departure-board sensors. It works with the [Departures card](https://github.com/christophersjchow/departures-card), so your dashboard can show upcoming services, delays, and notices without the card making API requests.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/jesmak/departures-card/main/docs/images/stop-with-notices-light.png#gh-light-mode-only" width="480" alt="Example Departures card in light theme">
@@ -75,7 +75,7 @@ Replace the example entity IDs with the ones Home Assistant creates. Set **Journ
 
 Each board contains trips matching the configured destination and filters. When alternatives share the same first vehicle, that service appears once. It is not a list of every service leaving the origin.
 
-If Marketplace is unavailable, download `dist/departures-card.js` from the card's [latest release](https://github.com/jesmak/departures-card/releases), place it in Home Assistant's `config/www` directory, and add `/local/departures-card.js` as a dashboard resource.
+If Marketplace is unavailable, download `dist/departures-card.js` from the card's [latest release](https://github.com/christophersjchow/departures-card/releases), place it in Home Assistant's `config/www` directory, and add `/local/departures-card.js` as a dashboard resource.
 
 ### Supported card modes
 
@@ -92,9 +92,7 @@ The card uses the first public-transport leg of each trip:
 
 ### Occupancy
 
-When available, the departure board sensor exposes occupancy for the next service and for each returned departure. The integration also includes a carriage occupancy card that reads the same sensor's `occupancy_detail` attribute.
-
-<img src="https://raw.githubusercontent.com/andystewart999/ha_integration_resources/main/documentation/ha_transportnsw/www/vehicle-occupancy-card.png" width="540" alt="Vehicle occupancy card showing carriage-level occupancy">
+The integration publishes departures-card source format version 2. It maps Transport NSW occupancy labels and its per-carriage numeric values to the shared `empty`, `low`, `moderate`, `high`, `very_high`, `full`, and `unknown` scale. Train and metro departures include typed carriage details when available; the next service's occupancy is also exposed on the sensor. Use a Departures card build that supports source format version 2 to render these fields.
 
 ## Map feeds
 
@@ -128,4 +126,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
 
 ## Releases
 
-Use Conventional Commit pull-request titles such as `feat: add a journey option` or `fix: handle missing trips`; CI checks the title. Bump the version in `custom_components/transportnsw_departures/manifest.json`, merge the change, and push the matching `vX.Y.Z` tag. The **Release** workflow validates the version, reruns checks, and publishes a GitHub release with notes generated from merged pull requests. No manual changelog entry is needed. The pre-fork changelog is archived in [CHANGELOG-legacy.md](CHANGELOG-legacy.md).
+Keep user-facing changes in the `Unreleased` section of `CHANGELOG.md`. Use Conventional Commit pull-request titles such as `feat: add a journey option` or `fix: handle missing trips`; CI checks the title. Bump the version in `custom_components/transportnsw_departures/manifest.json`, merge the change, and push the matching `vX.Y.Z` tag. The **Release** workflow validates the version, reruns checks, and publishes a GitHub release with notes generated from merged pull requests. The pre-fork changelog is archived in [CHANGELOG-legacy.md](CHANGELOG-legacy.md).

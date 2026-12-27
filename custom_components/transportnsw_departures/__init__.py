@@ -5,11 +5,10 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 
-import voluptuous as vol
 from TransportNSWv2 import InvalidAPIKey, StopError
 
 from homeassistant import config_entries
-from homeassistant.components import persistent_notification, websocket_api
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import CONF_API_KEY, CONF_NAME, CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import EVENT_HOMEASSISTANT_STARTED, CoreState, HomeAssistant
@@ -52,7 +51,6 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_START_TIME,
     DOMAIN,
-    INTEGRATION_VERSION,
     STORAGE_VERSION,
     SUBENTRY_TYPE_JOURNEY,
 )
@@ -65,7 +63,7 @@ from .helpers import (
     check_stops,
     delete_legacy_storage,
 )
-from .www import JSModuleRegistration
+from .frontend import async_remove_legacy_occupancy_resource
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -301,30 +299,6 @@ async def async_migrate_entry(
     return True
 
 
-async def async_register_frontend(hass: HomeAssistant) -> None:
-    """Register frontend modules after HA startup."""
-    module_register = JSModuleRegistration(hass)
-    await module_register.async_register()
-
-
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/version",
-    }
-)
-@websocket_api.async_response
-async def websocket_get_version(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict,
-) -> None:
-    """Handle version request from frontend."""
-    connection.send_result(
-        msg["id"],
-        {"version": INTEGRATION_VERSION},
-    )
-
-
 async def async_setup(hass: HomeAssistant, config_entry: TransportNSWConfigEntry):
 
     # Check if there's an old YAML config to import...
@@ -361,9 +335,6 @@ async def async_setup(hass: HomeAssistant, config_entry: TransportNSWConfigEntry
                 )
             )
 
-    # Register websocket command for version checking of the Lovelace card
-    websocket_api.async_register_command(hass, websocket_get_version)
-
     return True
 
 
@@ -372,35 +343,14 @@ async def async_setup_entry(
 ) -> bool:
     """Set up the transportnsw_departures integration from a config entry."""
 
-    # We need to register the Frontend .JS module, which will be unloaded if the Integration is itself unloaded or reloaded by the user
-    # We have to do this here as async_setup is only ever called at HA startup, never again for an Integration reload
-    # As there could potentially be multiple config entries (unlikely, to be fair) we need to cater for that
+    # Remove the old Lovelace resource registered for the occupancy card.
+    async def _remove_retired_card(_event=None) -> None:
+        await async_remove_legacy_occupancy_resource(hass)
 
-    # Initialize our cross-entry tracking container if missing
-    try:
-        if DOMAIN not in hass.data or "frontend_loaded" not in hass.data[DOMAIN]:
-            hass.data[DOMAIN] = {
-                "frontend_loaded": False  # Stores active entry_id strings
-            }
-
-        # If this is the first entry load we need to register the Javascript module(s)
-        if not hass.data[DOMAIN]["frontend_loaded"]:
-            # Register the module specific to this Integration
-            async def _setup_frontend(_event=None) -> None:
-                await async_register_frontend(hass)
-
-            # If HA is already running, register immediately
-            if hass.state == CoreState.running:
-                await _setup_frontend()
-            else:
-                # Otherwise, wait for the STARTED event
-                hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _setup_frontend)
-
-            # Finally make a note that the frontend has been loaded, or will be once HA is running, so other entries know not to do it themselves
-            hass.data[DOMAIN]["frontend_loaded"] = True
-
-    except Exception as ex:
-        _LOGGER.error(f"Error registering frontend module: {ex}")
+    if hass.state == CoreState.running:
+        await _remove_retired_card()
+    else:
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _remove_retired_card)
 
     try:
         # Initialise the persistent api_data storage
@@ -444,17 +394,6 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry."""
     _LOGGER.debug(f"Unloading entry {config_entry.title}")
-
-    try:
-        """Unregister frontend modules during unload"""
-        module_register = JSModuleRegistration(hass)
-        await module_register.async_unregister()
-
-        # Make a note that the frontend has been unloaded
-        hass.data[DOMAIN]["frontend_loaded"] = False
-
-    except Exception as ex:
-        _LOGGER.error(f"Error unloading frontend module: {ex}")
 
     # Unload platforms and return result
     return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
