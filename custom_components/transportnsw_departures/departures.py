@@ -239,10 +239,10 @@ def build_departures_payload(
         if occupancy is not None:
             departure["occupancy"] = occupancy
 
-        carriage_detail = transport.get("carriage_detail")
-        breakdown = _occupancy_breakdown(carriage_detail)
-        if breakdown is not None:
-            departure["occupancy_breakdowns"] = [breakdown]
+        if mode_key in {"train", "metro"}:
+            breakdown = _occupancy_breakdown(transport.get("carriage_detail"))
+            if breakdown is not None:
+                departure["occupancy_breakdowns"] = [breakdown]
 
         notice = _alert_notice(journey.get("alerts"))
         if notice:
