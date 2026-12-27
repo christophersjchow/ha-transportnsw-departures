@@ -81,7 +81,7 @@ class BuildDeparturesPayloadTest(TestCase):
         )
 
         self.assertEqual(state, "2026-12-25T07:31:00Z")
-        self.assertEqual(attributes["departures_version"], 2)
+        self.assertEqual(attributes["departures_version"], 1)
         self.assertEqual(attributes["stop_name"], "Cumberland High School")
         self.assertEqual(attributes["attribution"], "Data provided by Transport NSW")
         departures = attributes["departures"]
@@ -340,7 +340,15 @@ class BuildDeparturesPayloadTest(TestCase):
                 ],
             }
         ]
-        self.assertEqual(departure["occupancy"], "moderate")
+        self.assertEqual(departure["occupancy"], "FEW_SEATS")
+        self.assertEqual(departure["occupancy_level"], "moderate")
+        self.assertEqual(
+            departure["occupancy_detail"],
+            [
+                {"carriage": "1", "occupancy": "MANY_SEATS"},
+                {"carriage": "2", "occupancy": "FEW_SEATS"},
+            ],
+        )
         self.assertEqual(departure["occupancy_breakdowns"], expected_breakdowns)
         self.assertEqual(attributes["occupancy"], "moderate")
         self.assertEqual(attributes["occupancy_breakdowns"], expected_breakdowns)
@@ -367,7 +375,8 @@ class BuildDeparturesPayloadTest(TestCase):
 
         departure = attributes["departures"][0]
         self.assertEqual(departure["mode"], "bus")
-        self.assertEqual(departure["occupancy"], "low")
+        self.assertEqual(departure["occupancy"], "MANY_SEATS")
+        self.assertEqual(departure["occupancy_level"], "low")
         self.assertNotIn("occupancy_breakdowns", departure)
 
     def test_normalizes_boolean_and_numeric_string_occupancy(self) -> None:
@@ -412,6 +421,10 @@ class BuildDeparturesPayloadTest(TestCase):
                     ],
                 }
             ],
+        )
+        self.assertEqual(
+            attributes["departures"][0]["occupancy_detail"],
+            [{"carriage": "1", "occupancy": "MANY_SEATS"}],
         )
 
     def test_omits_empty_carriage_breakdown(self) -> None:
