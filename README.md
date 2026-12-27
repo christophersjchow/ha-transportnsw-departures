@@ -92,7 +92,7 @@ The card uses the first public-transport leg of each trip:
 
 ### Occupancy
 
-The integration publishes departures-card source format version 2. It maps Transport NSW occupancy labels and its per-carriage numeric values to the shared `empty`, `low`, `moderate`, `high`, `very_high`, `full`, and `unknown` scale. Train and metro departures include typed carriage details when available; the next service's occupancy is also exposed on the sensor. Use a Departures card build that supports source format version 2 to render these fields.
+The integration keeps the Departures card source format at version 1, so existing card builds continue to recognize its sensors. It publishes occupancy using the card's existing `occupancy` and `occupancy_detail` fields, and also exposes normalized levels (`occupancy_level`) and typed groups (`occupancy_breakdowns`) as optional extensions. Train and metro departures include carriage details when available; the next service's overall occupancy is also exposed on the sensor.
 
 ## Map feeds
 
