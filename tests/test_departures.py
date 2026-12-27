@@ -81,7 +81,7 @@ class BuildDeparturesPayloadTest(TestCase):
         )
 
         self.assertEqual(state, "2026-12-25T07:31:00Z")
-        self.assertEqual(attributes["departures_version"], 1)
+        self.assertEqual(attributes["departures_version"], 2)
         self.assertEqual(attributes["stop_name"], "Cumberland High School")
         self.assertEqual(attributes["attribution"], "Data provided by Transport NSW")
         departures = attributes["departures"]
@@ -305,11 +305,21 @@ class BuildDeparturesPayloadTest(TestCase):
             estimated="2026-12-25T10:00:00Z",
         )
         carriage_detail = [
-            {"carriage": "A", "occupancy": 1},
-            {"carriage": "B", "occupancy": 2},
+            {
+                "position": 1,
+                "name": None,
+                "occupancy": 1,
+                "occupancy_friendly": "MANY_SEATS_AVAILABLE",
+            },
+            {
+                "position": 2,
+                "name": None,
+                "occupancy": 2,
+                "occupancy_friendly": "FEW_SEATS_AVAILABLE",
+            },
         ]
         journey["origin_transport_detail"].update(
-            {"occupancy": "FEW_SEATS", "carriage_detail": carriage_detail}
+            {"occupancy": "FEW_SEATS_AVAILABLE", "carriage_detail": carriage_detail}
         )
 
         _, attributes = build_departures_payload(
@@ -320,10 +330,20 @@ class BuildDeparturesPayloadTest(TestCase):
         )
 
         departure = attributes["departures"][0]
-        self.assertEqual(departure["occupancy"], "FEW_SEATS")
-        self.assertEqual(departure["occupancy_detail"], carriage_detail)
-        self.assertEqual(attributes["occupancy"], "FEW_SEATS")
-        self.assertEqual(attributes["occupancy_detail"], carriage_detail)
+        expected_breakdowns = [
+            {
+                "type": "carriage",
+                "label": "Carriages",
+                "items": [
+                    {"id": "1", "label": "Carriage 1", "occupancy": "low"},
+                    {"id": "2", "label": "Carriage 2", "occupancy": "moderate"},
+                ],
+            }
+        ]
+        self.assertEqual(departure["occupancy"], "moderate")
+        self.assertEqual(departure["occupancy_breakdowns"], expected_breakdowns)
+        self.assertEqual(attributes["occupancy"], "moderate")
+        self.assertEqual(attributes["occupancy_breakdowns"], expected_breakdowns)
 
     def test_maps_transport_nsw_alert_text_to_departure_notice(self) -> None:
         journey = make_journey(

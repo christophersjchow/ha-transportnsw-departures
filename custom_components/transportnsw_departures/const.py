@@ -1,8 +1,5 @@
 """Constants for the Transport NSW Departures integration"""
 
-import json
-from pathlib import Path
-
 DOMAIN = "transportnsw_departures"
 DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 30
@@ -131,24 +128,8 @@ ORIGIN_LONGITUDE = "origin_longitude"
 DESTINATION_LATITUDE = "destination_latitude"
 DESTINATION_LONGITUDE = "destination_longitude"
 
-# Lovelace card stuff
-## Read version from manifest.json
-MANIFEST_PATH = Path(__file__).parent / "manifest.json"
-with open(MANIFEST_PATH, encoding="utf-8") as f:
-    INTEGRATION_VERSION = json.load(f).get("version", "0.0.0")
-
-## Base URL for frontend resources
-# Keep the existing dashboard resource URL stable across the integration-domain rename.
+# Retired Lovelace resource URL, kept only for one-time cleanup on upgrade.
 URL_BASE = "/ha_transportnsw"
-
-## List of JavaScript modules to register
-JSMODULES = [
-    {
-        "name": "Transport NSW vehicle occupancy card",
-        "filename": "vehicle-occupancy-card.js",
-        "version": INTEGRATION_VERSION,
-    }
-]
 
 # Transport for NSW constants
 TFNSW_ATTRIBUTION = "Data provided by Transport NSW"
