@@ -345,6 +345,66 @@ class BuildDeparturesPayloadTest(TestCase):
         self.assertEqual(attributes["occupancy"], "moderate")
         self.assertEqual(attributes["occupancy_breakdowns"], expected_breakdowns)
 
+    def test_normalizes_boolean_and_numeric_string_occupancy(self) -> None:
+        normalize_occupancy = DEPARTURES_MODULE._normalize_occupancy
+
+        self.assertIsNone(normalize_occupancy(True))
+        self.assertEqual(normalize_occupancy("5"), "full")
+
+    def test_uses_friendly_carriage_occupancy_and_skips_missing_values(self) -> None:
+        journey = make_journey(
+            scheduled="2026-12-25T10:00:00Z",
+            estimated="2026-12-25T10:00:00Z",
+        )
+        journey["origin_transport_detail"]["carriage_detail"] = [
+            {
+                "position": 1,
+                "occupancy": None,
+                "occupancy_friendly": "MANY_SEATS_AVAILABLE",
+            },
+            {"position": 2, "occupancy": None},
+        ]
+
+        _, attributes = build_departures_payload(
+            [journey],
+            origin_name="Central",
+            destination_name="Epping Station",
+            attribution="Transport NSW",
+        )
+
+        self.assertEqual(
+            attributes["departures"][0]["occupancy_breakdowns"],
+            [
+                {
+                    "type": "carriage",
+                    "label": "Carriages",
+                    "items": [
+                        {
+                            "id": "1",
+                            "label": "Carriage 1",
+                            "occupancy": "low",
+                        }
+                    ],
+                }
+            ],
+        )
+
+    def test_omits_empty_carriage_breakdown(self) -> None:
+        journey = make_journey(
+            scheduled="2026-12-25T10:00:00Z",
+            estimated="2026-12-25T10:00:00Z",
+        )
+        journey["origin_transport_detail"]["carriage_detail"] = []
+
+        _, attributes = build_departures_payload(
+            [journey],
+            origin_name="Central",
+            destination_name="Epping Station",
+            attribution="Transport NSW",
+        )
+
+        self.assertNotIn("occupancy_breakdowns", attributes["departures"][0])
+
     def test_maps_transport_nsw_alert_text_to_departure_notice(self) -> None:
         journey = make_journey(
             scheduled="2026-12-25T10:00:00Z",
