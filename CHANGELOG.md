@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Publish normalized occupancy and typed vehicle breakdowns using Departures card source format version 2.
+- Publish normalized occupancy and typed vehicle breakdowns as optional fields while preserving Departures card source format version 1.
 - Restrict typed carriage occupancy breakdowns to train and metro journeys.
 - Remove the bundled vehicle occupancy card and delete its automatically registered dashboard resource when upgrading.
 
