@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-DEPARTURES_VERSION = 2
+DEPARTURES_VERSION = 1
 
 # Map Transport NSW's provider-specific codes onto the card's shared occupancy scale.
 _TFNSW_OCCUPANCY_LEVELS = {
@@ -39,6 +39,17 @@ _TFNSW_OCCUPANCY_NUMBERS = (
     "unknown",
     "unknown",
 )
+
+# Preserve the occupancy codes understood by departures-card source format v1.
+_LEGACY_OCCUPANCY_CODES = {
+    "empty": "EMPTY",
+    "low": "MANY_SEATS",
+    "moderate": "FEW_SEATS",
+    "high": "STANDING_ONLY",
+    "very_high": "CRUSHED",
+    "full": "FULL",
+    "unknown": "UNKNOWN",
+}
 
 _TRANSPORT_MODE_MAP = {
     "bus": "bus",
@@ -80,6 +91,16 @@ def _normalize_occupancy(value: Any) -> str | None:
             else "unknown"
         )
     return _TFNSW_OCCUPANCY_LEVELS.get(normalized, "unknown")
+
+
+def _legacy_occupancy_code(value: Any) -> str | None:
+    """Map normalized occupancy to a code understood by source format v1 cards."""
+    normalized = (
+        value
+        if isinstance(value, str) and value in _LEGACY_OCCUPANCY_CODES
+        else _normalize_occupancy(value)
+    )
+    return _LEGACY_OCCUPANCY_CODES.get(normalized) if normalized is not None else None
 
 
 def _occupancy_breakdown(carriage_detail: Any) -> dict[str, Any] | None:
@@ -172,7 +193,7 @@ def build_departures_payload(
     attribution: str,
     journey_display_name: str | None = None,
 ) -> tuple[str | None, dict[str, Any]]:
-    """Return the next departure timestamp and version 2 card attributes.
+    """Return the next departure timestamp and backwards-compatible card attributes.
 
     Each row represents the first service leg of a destination-filtered journey.
     The configured journey display name overrides the resolved origin stop name.
@@ -236,13 +257,22 @@ def build_departures_payload(
         occupancy = _normalize_occupancy(transport.get("occupancy"))
         if occupancy is None:
             occupancy = _normalize_occupancy(transport.get("occupancy_friendly"))
-        if occupancy is not None:
-            departure["occupancy"] = occupancy
+        legacy_occupancy = _legacy_occupancy_code(occupancy)
+        if occupancy is not None and legacy_occupancy is not None:
+            departure["occupancy"] = legacy_occupancy
+            departure["occupancy_level"] = occupancy
 
         if mode_key in {"train", "metro"}:
             breakdown = _occupancy_breakdown(transport.get("carriage_detail"))
             if breakdown is not None:
                 departure["occupancy_breakdowns"] = [breakdown]
+                departure["occupancy_detail"] = [
+                    {
+                        "carriage": item["id"],
+                        "occupancy": _LEGACY_OCCUPANCY_CODES[item["occupancy"]],
+                    }
+                    for item in breakdown["items"]
+                ]
 
         notice = _alert_notice(journey.get("alerts"))
         if notice:
@@ -264,10 +294,10 @@ def build_departures_payload(
         "attribution": attribution,
     }
     if departures:
-        # Keep the next service's normalized occupancy available at the sensor level too.
+        # Keep the next service's normalized occupancy available at the sensor level.
         next_departure = departures[0]
-        if "occupancy" in next_departure:
-            attributes["occupancy"] = next_departure["occupancy"]
+        if "occupancy_level" in next_departure:
+            attributes["occupancy"] = next_departure["occupancy_level"]
         if "occupancy_breakdowns" in next_departure:
             attributes["occupancy_breakdowns"] = next_departure["occupancy_breakdowns"]
 
