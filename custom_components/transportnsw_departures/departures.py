@@ -269,8 +269,6 @@ def build_departures_payload(
         if "occupancy" in next_departure:
             attributes["occupancy"] = next_departure["occupancy"]
         if "occupancy_breakdowns" in next_departure:
-            attributes["occupancy_breakdowns"] = next_departure[
-                "occupancy_breakdowns"
-            ]
+            attributes["occupancy_breakdowns"] = next_departure["occupancy_breakdowns"]
 
     return state, attributes
