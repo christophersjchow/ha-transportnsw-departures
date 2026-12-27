@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Publish normalized occupancy and typed vehicle breakdowns using Departures card source format version 2.
+- Restrict typed carriage occupancy breakdowns to train and metro journeys.
 - Remove the bundled vehicle occupancy card and delete its automatically registered dashboard resource when upgrading.
 
 GitHub generates release notes from merged pull requests when a matching version tag is pushed. See the [GitHub releases](https://github.com/christophersjchow/ha-transportnsw-departures/releases).

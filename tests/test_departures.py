@@ -345,6 +345,31 @@ class BuildDeparturesPayloadTest(TestCase):
         self.assertEqual(attributes["occupancy"], "moderate")
         self.assertEqual(attributes["occupancy_breakdowns"], expected_breakdowns)
 
+    def test_does_not_publish_carriage_breakdowns_for_buses(self) -> None:
+        journey = make_journey(
+            scheduled="2026-12-25T10:00:00Z",
+            estimated="2026-12-25T10:00:00Z",
+            transport_type="Bus",
+        )
+        journey["origin_transport_detail"].update(
+            {
+                "occupancy": "MANY_SEATS_AVAILABLE",
+                "carriage_detail": [{"position": 1, "occupancy": 1}],
+            }
+        )
+
+        _, attributes = build_departures_payload(
+            [journey],
+            origin_name="Cumberland High School",
+            destination_name="Epping Station",
+            attribution="Transport NSW",
+        )
+
+        departure = attributes["departures"][0]
+        self.assertEqual(departure["mode"], "bus")
+        self.assertEqual(departure["occupancy"], "low")
+        self.assertNotIn("occupancy_breakdowns", departure)
+
     def test_normalizes_boolean_and_numeric_string_occupancy(self) -> None:
         normalize_occupancy = DEPARTURES_MODULE._normalize_occupancy
 
